@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lapshot
 
-## Getting Started
+Cinematic AI walkaround videos for cars for sale. Dealers and resellers
+upload 6 to 12 photos of a car and get a 15 or 30 second orbit video for
+their listing and socials. Built for independent used car dealers,
+Australia first.
 
-First, run the development server:
+## Stack
 
-```bash
+Next.js App Router + TypeScript + Tailwind. Supabase (auth, Postgres,
+storage), Stripe subscriptions, Resend email (env-gated with console
+fallback), Vercel deploy target.
+
+## Getting started
+
+```sh
+npm install
+cp .env.example .env.local   # fill in Supabase keys at minimum
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With only Supabase keys set, everything works end to end: the render
+provider defaults to a zero-key mock, billing runs in a simulated dev mode,
+and emails are logged to the console.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Setup checklist
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a Supabase project and run the migrations in
+   [supabase/migrations](supabase/migrations/README.md) in order.
+2. Copy the project URL, anon key and service role key into `.env.local`.
+3. (Optional) Stripe test mode: `STRIPE_SECRET_KEY=sk_test_... node scripts/setup-stripe.mjs`
+   then copy the printed price IDs into env, and point a webhook at
+   `/api/stripe/webhook` (events: `checkout.session.completed`,
+   `customer.subscription.updated`, `customer.subscription.deleted`,
+   `invoice.payment_failed`).
+4. (Optional) `RESEND_API_KEY` for real email, `PLATE_API_KEY` for automated
+   plate detection, `RENDER_PROVIDER=kling` + Kling keys for real renders.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Script | Purpose |
+|---|---|
+| `scripts/generate-assets.mjs` | regenerate logo, favicons and OG image |
+| `scripts/generate-sample-video.mjs` | regenerate the bundled placeholder MP4 |
+| `scripts/generate-fixtures.mjs` | regenerate e2e fixture photos |
+| `scripts/setup-stripe.mjs` | create Stripe test products and prices |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Brand
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Single source of truth: [config/brand.ts](config/brand.ts). Change the name
+or domain there (and env), rerun the asset scripts, and every page, email
+and legal document follows.
