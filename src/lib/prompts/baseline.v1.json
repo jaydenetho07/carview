@@ -1,0 +1,31 @@
+{
+  "version": "orbit-prompts.v1",
+  "notes": "Baseline prompt blocks for vehicle walkaround renders. Hard requirements learned from production AI video: locked camera height, constant-radius orbit, static scene, no crew or rig visible anywhere including reflections, no legible plate text.",
+  "blocks": {
+    "camera_motion": "Smooth cinematic drone-gimbal camera move at a locked, constant height, travelling on a perfectly constant-radius path around the vehicle at steady speed. Motion is fluid and stabilised like a motorised slider or drone orbit. Absolutely no handheld shake, no walking bounce, no footstep rhythm, no zoom pumping.",
+    "subject_lock": "The vehicle is completely static: parked, wheels stopped, suspension settled. The car never moves, rotates or deforms. Panels, badges, wheels, tyres, headlights and body lines stay rigid and photo-accurate to the input photos at all times.",
+    "scene_lock": "Static ground and static background for the entire shot. No moving objects, no people walking by, no traffic, no birds, no scene changes, no lighting changes, no weather changes, no camera cuts. One continuous take.",
+    "reflection_safety": "Paint, glass, chrome and wheel surfaces show only the surrounding static environment. No photographer, no camera operator, no drone, no rig, no tripod and no equipment visible anywhere, including in reflections on paint, windows, chrome and mirrors.",
+    "plate_safety": "Number plates remain exactly as supplied in the input photos: blurred and unreadable. Never invent, sharpen, reconstruct or replace number plate text. No legible plate characters anywhere in the output.",
+    "quality": "Photorealistic, high dynamic range, crisp automotive detail, natural colour, professional car commercial look."
+  },
+  "negative": "people, person, photographer, camera operator, camera rig, tripod, drone visible, reflection of a person, hands, feet, shadows of a person, walking motion, handheld shake, moving cars, traffic, animals, birds, scene change, cut, morphing body panels, warped wheels, extra wheels, melting, text overlays, watermarks, legible number plate, license plate text, plate characters",
+  "presets": {
+    "full_orbit": {
+      "label": "Full orbit",
+      "movement": "The camera performs one complete 360 degree orbit around the vehicle, starting at the front three quarter view and travelling smoothly around the entire car back to the start point."
+    },
+    "front_180_sweep": {
+      "label": "Front 180 sweep",
+      "movement": "The camera sweeps in a smooth 180 degree arc across the front of the vehicle, travelling from the left front three quarter view, past the front grille and headlights, ending at the right front three quarter view."
+    },
+    "rear_to_front_reveal": {
+      "label": "Rear to front reveal",
+      "movement": "The camera starts behind the vehicle at the rear three quarter view and travels smoothly along the side profile, revealing the full length of the car, finishing on a hero front three quarter view."
+    }
+  },
+  "durations": {
+    "15": "Total shot length 15 seconds at a calm, even pace.",
+    "30": "Total shot length 30 seconds at a slow, luxurious pace."
+  }
+}
