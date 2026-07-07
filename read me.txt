@@ -1,0 +1,151 @@
+# LAPSHOT — Greenfield build: cinematic AI walkaround videos for cars for sale
+
+You are starting in an EMPTY directory. This is a brand-new standalone product.
+Do not reference, require, or assume access to any existing codebase. Never
+mention any other product name anywhere in this codebase.
+
+Product: dealers and resellers upload 6-12 photos of a car for sale and get a
+15 or 30 second cinematic orbit video for their listing and socials.
+Target buyer: independent used car dealers. Market: Australia first.
+
+## Brand (single source of truth)
+Create config/brand.ts exporting:
+  BRAND_NAME = "Lapshot"
+  BRAND_DOMAIN, SUPPORT_EMAIL = from env (placeholders lapshot.ai,
+  support@lapshot.ai)
+All copy, meta, emails and legal pages must flow from this constant or env so
+the name is swappable in one place.
+
+Brand kit, apply exactly:
+- Base: carbon #0D0F12, surfaces #1A1E24
+- Primary accent: signal orange #FF5C1A
+- Text: white primary, silver #B9C0C8 secondary
+- Fonts: Anton (display), Barlow (body)
+- Logo: SVG wordmark "LAPSHOT" in Anton with a circular camera-path ring glyph
+  around a dot. Generate logo, favicon set, OG image (1200x630).
+- Voice: dealer-focused, confident, plain. AU English. No em dashes anywhere in
+  customer-facing copy. Plain punctuation.
+
+## Stack (locked, do not substitute)
+Next.js App Router + TypeScript + Tailwind. Supabase: auth, Postgres, storage.
+Stripe subscriptions. Vercel deploy target. Email via Resend, env-gated, with
+console logging fallback in dev.
+
+## Step 0 — Environment check
+Confirm empty working directory, node and package manager versions. Initialise
+git and the Next.js project. Commit. Report versions before proceeding.
+
+## Step 1 — Data model and migrations
+Write Supabase migrations (numbered, run-order documented) for:
+- profiles: id (auth.users FK), email, name, created_at
+- subscriptions: user_id, stripe_customer_id, stripe_subscription_id, plan
+  (starter|dealer|group), status, current_period_start, current_period_end
+- usage_periods: user_id, period_start, period_end, video_quota, videos_used
+- video_jobs: id, user_id, status (created|preprocessing|queued|rendering|
+  complete|failed), preset, duration_s, input_paths[], output_path, provider,
+  provider_job_id, quota_consumed bool, error, timestamps
+- stripe_events: event_id unique, for webhook idempotency
+Rules: RLS enabled on every table, users access only their own rows, service
+role for server operations. Two PRIVATE storage buckets: uploads, renders.
+Signed URLs only. No public buckets under any circumstances.
+
+## Step 2 — Auth
+Supabase auth with email/password and Google. Auth pages in brand kit.
+Middleware-protected /app routes. Create profile row on first login.
+
+## Step 3 — Upload flow with plate privacy
+1. Guided upload of 6-12 photos with an on-screen capture checklist: front
+   three quarter, side profile, rear three quarter, front, rear, wheels,
+   optional extras. Client-side validation of count and file type, sensible
+   size limits, upload to the uploads bucket under a user-scoped prefix.
+2. Plate blur is mandatory before render. Implement:
+   a. Automated detection via Plate Recognizer API if PLATE_API_KEY is set.
+   b. Always show a review step regardless: detected plates pre-boxed,
+      draggable/resizable blur boxes the user can adjust or add.
+   c. Server applies the blur (sharp) and stores blurred copies. Only blurred
+      images may ever be sent to the render provider. Enforce this in the
+      render service, not just the UI.
+
+## Step 4 — Render pipeline
+1. Define a RenderProvider interface: createJob(photos, preset, durationS) ->
+   providerJobId; getStatus(providerJobId) -> {status, outputUrl?, error?}.
+2. Implement two providers:
+   a. MockProvider: returns a bundled sample MP4 after a short delay. Full e2e
+      must work with zero external keys.
+   b. KlingProvider: image-to-video via Kling API, selected when
+      RENDER_PROVIDER=kling and key present. Keep the adapter thin so another
+      provider can be added without touching the rest of the app.
+3. Exactly three presets: full_orbit, front_180_sweep, rear_to_front_reveal.
+   Durations 15s and 30s only.
+4. Prompt construction requirements (these are hard product requirements
+   learned from production experience with AI video on real estate, write them
+   into a versioned prompt-block module with a committed baseline JSON):
+   - Locked-height, smooth, constant-radius orbit around a STATIC vehicle.
+     Drone/gimbal motion language. Never handheld or walking-camera language.
+   - Negative prompting: no people, no photographer, no camera operator or
+     rig visible anywhere including in paint, glass and chrome reflections.
+   - Static ground and background, no moving objects, no scene changes.
+   - No legible number plate text in output.
+5. Job lifecycle: create job -> decrement quota (refund on failure) ->
+   preprocess (blurred inputs only) -> provider render -> poll or webhook ->
+   store MP4 in renders bucket -> signed URL download. Status visible in
+   dashboard, email on completion.
+
+## Step 5 — Plans, quotas, Stripe
+1. Plans in AUD, quota based, no concept of credits anywhere:
+   Starter $79/mo, 12 videos. Dealer $199/mo, 40 videos. Group $499/mo,
+   120 videos. Copy always says "videos per month".
+2. Stripe products created in TEST MODE, statement descriptor LAPSHOT, price
+   IDs via env. Checkout, customer portal, and webhooks (checkout.completed,
+   subscription updated/deleted, invoice.payment_failed) with idempotency via
+   stripe_events.
+3. Quota enforced server-side before job creation, resets each billing period.
+
+## Step 6 — App pages
+Dashboard: new video flow (upload -> blur review -> preset/duration -> submit),
+job list with live statuses, quota remaining this period, billing portal link,
+download buttons (signed URLs). Empty states written for a dealer audience.
+
+## Step 7 — Marketing site and legal
+1. Landing: hero ("Upload photos of the car. Get a cinematic walkaround video
+   for your listing and socials in minutes."), how-it-works in 3 steps, example
+   video section using the bundled sample MP4 marked as placeholder, pricing
+   table, FAQ (what photos to take, turnaround, plate privacy, cancellations,
+   AI disclosure), footer.
+2. Footer and ToS include: "Videos are AI-generated renders created from
+   photos of the actual vehicle."
+3. ToS and privacy policy pages, AU-appropriate, brand constants throughout.
+4. No testimonials, user counts, ratings or case studies. TODO placeholders
+   only. SEO meta targeted at car dealer video keywords.
+5. Transactional emails: welcome, render complete, payment failed.
+
+## Step 8 — Verification (must actually run)
+1. Build passes clean. Lint passes.
+2. Full e2e with MockProvider and Stripe test mode: signup -> upload 8 fixture
+   car photos (add fixtures to /fixtures) -> blur review -> submit full_orbit
+   15s -> job completes -> download via signed URL works -> quota decremented
+   -> upgrade plan via test checkout -> webhook updates subscription.
+3. Confirm buckets are private: attempt an unsigned public URL fetch and show
+   it fails.
+4. Screenshots: landing, pricing, upload flow, blur review, dashboard.
+
+## Step 9 — Report back (structured)
+1. Completed work per step, deviations flagged with reasons.
+2. Migration list and run order.
+3. Stripe test product and price IDs.
+4. Everything mocked or skipped and why.
+5. Punch list for Jayden: buy lapshot.ai and lapshot.com.au (fallbacks: Outlap,
+   Orvo; if swapped, change BRAND_NAME and regenerate logo/OG assets), register
+   social handles, AU trademark screen before public launch, create Supabase
+   project and run migrations, set env keys (Supabase, Stripe, Resend, Kling,
+   Plate Recognizer), create Vercel project and point domain, real test order
+   then flip Stripe to live.
+
+## Rules
+- No secrets in code, docs, logs or this report. Env vars only, .env.example
+  with placeholders listing every var.
+- Fresh analytics and error-tracking env vars, empty by default.
+- Scope discipline: nothing beyond these steps. No admin panel, no teams, no
+  API, no integrations in v1.
+- If blocked more than 20 minutes on any single integration, mock it, continue,
+  and log it in the report.
