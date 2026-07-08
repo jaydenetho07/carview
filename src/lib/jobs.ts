@@ -275,13 +275,25 @@ async function fetchRenderOutput(outputUrl: string | undefined): Promise<Buffer>
     throw new Error("provider returned no output url");
   }
   if (outputUrl === "mock://sample") {
+    // Local dev: read the bundled sample from disk. On serverless hosts the
+    // public dir is not on the function filesystem, so fall back to fetching
+    // the deployed asset over HTTP.
     const samplePath = path.join(
       process.cwd(),
       "public",
       "sample",
       "example-render.mp4"
     );
-    return readFile(samplePath);
+    try {
+      return await readFile(samplePath);
+    } catch {
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+      const res = await fetch(`${siteUrl}/sample/example-render.mp4`);
+      if (!res.ok) {
+        throw new Error(`could not fetch bundled sample: ${res.status}`);
+      }
+      return Buffer.from(await res.arrayBuffer());
+    }
   }
   if (!outputUrl.startsWith("https://")) {
     throw new Error("unexpected output url scheme");
