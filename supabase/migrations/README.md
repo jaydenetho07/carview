@@ -11,6 +11,7 @@ Run in filename order (the numeric prefix is the run order):
 | 5 | `0005_stripe_events.sql` | webhook idempotency ledger, service-role only |
 | 6 | `0006_storage.sql` | private `uploads` and `renders` buckets + object policies |
 | 7 | `0007_quota_functions.sql` | atomic `consume_video_quota` / `refund_video_quota` |
+| 8 | `0008_admin.sql` | `profiles.is_admin` + column-level write protection |
 
 ## How to run
 

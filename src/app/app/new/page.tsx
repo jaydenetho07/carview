@@ -14,7 +14,7 @@ export default async function NewVideoPage() {
 
   const usage = await getUsageSummary(user.id);
 
-  if (usage.remaining <= 0) {
+  if (!usage.unlimited && usage.remaining <= 0) {
     return (
       <div className="mx-auto max-w-lg rounded-xl bg-surface p-8 text-center">
         <h1 className="text-2xl text-primary">
@@ -39,8 +39,9 @@ export default async function NewVideoPage() {
     <div>
       <h1 className="text-3xl text-primary">New video</h1>
       <p className="mt-2 text-sm text-secondary">
-        {usage.remaining} video{usage.remaining === 1 ? "" : "s"} left this
-        period.
+        {usage.unlimited
+          ? "Admin account: videos do not use a plan quota."
+          : `${usage.remaining} video${usage.remaining === 1 ? "" : "s"} left this period.`}
       </p>
       <div className="mt-6">
         <NewVideoWizard />

@@ -40,28 +40,44 @@ export default async function DashboardPage() {
         <div className="rounded-xl bg-surface p-5">
           <p className="text-sm text-secondary">Videos left this period</p>
           <p className="mt-1 text-3xl font-bold text-primary">
-            {usage.remaining}
-            <span className="ml-1 text-base font-normal text-secondary">
-              of {usage.quota}
-            </span>
+            {usage.unlimited ? (
+              "Unlimited"
+            ) : (
+              <>
+                {usage.remaining}
+                <span className="ml-1 text-base font-normal text-secondary">
+                  of {usage.quota}
+                </span>
+              </>
+            )}
           </p>
-          {usage.periodEnd && (
-            <p className="mt-1 text-xs text-secondary">
-              Resets {new Date(usage.periodEnd).toLocaleDateString("en-AU")}
-            </p>
+          {usage.unlimited ? (
+            <p className="mt-1 text-xs text-accent">Admin account</p>
+          ) : (
+            usage.periodEnd && (
+              <p className="mt-1 text-xs text-secondary">
+                Resets {new Date(usage.periodEnd).toLocaleDateString("en-AU")}
+              </p>
+            )
           )}
         </div>
         <div className="rounded-xl bg-surface p-5">
           <p className="text-sm text-secondary">Plan</p>
           <p className="mt-1 text-3xl font-bold text-primary">
-            {hasPlan && subscription.plan ? PLANS[subscription.plan].name : "None"}
+            {usage.unlimited
+              ? "Admin"
+              : hasPlan && subscription.plan
+                ? PLANS[subscription.plan].name
+                : "None"}
           </p>
-          <Link
-            href="/app/billing"
-            className="mt-1 inline-block text-xs font-semibold text-accent"
-          >
-            {hasPlan ? "Manage billing" : "Choose a plan"}
-          </Link>
+          {!usage.unlimited && (
+            <Link
+              href="/app/billing"
+              className="mt-1 inline-block text-xs font-semibold text-accent"
+            >
+              {hasPlan ? "Manage billing" : "Choose a plan"}
+            </Link>
+          )}
         </div>
         <div className="rounded-xl bg-surface p-5">
           <p className="text-sm text-secondary">Videos used</p>
@@ -70,7 +86,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {!hasPlan && (
+      {!hasPlan && !usage.unlimited && (
         <div className="mt-6 rounded-xl border border-accent/40 bg-accent/10 p-5">
           <p className="font-semibold text-primary">
             Pick a plan to start making videos.

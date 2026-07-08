@@ -1,20 +1,33 @@
 import type { User } from "@supabase/supabase-js";
+import { adminEmails } from "@/lib/admin-access";
 import { welcomeEmail } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email/send";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Creates the profile row on first login and sends the welcome email.
+ * Emails listed in ADMIN_EMAILS are promoted to admin here, so the flag
+ * survives fresh databases and applies on next login after an env change.
  * Idempotent: subsequent calls are a cheap select.
  */
 export async function ensureProfile(user: User) {
   const admin = createAdminClient();
+  const shouldBeAdmin = Boolean(
+    user.email && adminEmails().includes(user.email.toLowerCase())
+  );
+
   const { data: existing } = await admin
     .from("profiles")
-    .select("id")
+    .select("id, is_admin")
     .eq("id", user.id)
     .maybeSingle();
-  if (existing) return;
+
+  if (existing) {
+    if (shouldBeAdmin && !existing.is_admin) {
+      await admin.from("profiles").update({ is_admin: true }).eq("id", user.id);
+    }
+    return;
+  }
 
   const name =
     (user.user_metadata?.name as string | undefined) ??
@@ -25,6 +38,7 @@ export async function ensureProfile(user: User) {
     id: user.id,
     email: user.email ?? "",
     name,
+    is_admin: shouldBeAdmin,
   });
   if (error) {
     // A concurrent request may have inserted it first; that is fine.

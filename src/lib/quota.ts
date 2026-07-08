@@ -1,3 +1,4 @@
+import { isAdminUser } from "@/lib/admin-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface UsageSummary {
@@ -6,10 +7,23 @@ export interface UsageSummary {
   quota: number;
   used: number;
   remaining: number;
+  /** Admin accounts bypass plan quotas entirely. */
+  unlimited: boolean;
 }
 
 /** Current-period usage for a user, or an empty summary with no active plan. */
 export async function getUsageSummary(userId: string): Promise<UsageSummary> {
+  if (await isAdminUser(userId)) {
+    return {
+      periodId: null,
+      periodEnd: null,
+      quota: 0,
+      used: 0,
+      remaining: 0,
+      unlimited: true,
+    };
+  }
+
   const admin = createAdminClient();
   const nowIso = new Date().toISOString();
   const { data } = await admin
@@ -23,7 +37,14 @@ export async function getUsageSummary(userId: string): Promise<UsageSummary> {
     .maybeSingle();
 
   if (!data) {
-    return { periodId: null, periodEnd: null, quota: 0, used: 0, remaining: 0 };
+    return {
+      periodId: null,
+      periodEnd: null,
+      quota: 0,
+      used: 0,
+      remaining: 0,
+      unlimited: false,
+    };
   }
   return {
     periodId: data.id,
@@ -31,6 +52,7 @@ export async function getUsageSummary(userId: string): Promise<UsageSummary> {
     quota: data.video_quota,
     used: data.videos_used,
     remaining: Math.max(0, data.video_quota - data.videos_used),
+    unlimited: false,
   };
 }
 

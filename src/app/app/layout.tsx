@@ -17,6 +17,13 @@ export default async function AppLayout({
 
   await ensureProfile(user);
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("is_admin")
+    .eq("id", user.id)
+    .maybeSingle();
+  const isAdmin = Boolean(profile?.is_admin);
+
   return (
     <div className="flex min-h-screen flex-col bg-carbon">
       <header className="border-b border-white/10">
@@ -43,6 +50,14 @@ export default async function AppLayout({
             >
               Billing
             </Link>
+            {isAdmin && (
+              <Link
+                href="/app/admin"
+                className="rounded-lg px-3 py-2 font-bold text-accent transition hover:brightness-110"
+              >
+                Admin
+              </Link>
+            )}
             <form action="/auth/signout" method="post">
               <button
                 type="submit"

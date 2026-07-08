@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { isAdminUser } from "@/lib/admin-access";
 import { applyBlurBoxes, type BlurBox } from "@/lib/blur";
 import { renderCompleteEmail } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email/send";
@@ -56,14 +57,19 @@ export async function createVideoJob(
   }
 
   // Quota first: create job -> decrement quota, refund on failure.
-  const periodId = await consumeQuota(req.userId);
-  if (!periodId) {
-    return {
-      ok: false,
-      status: 402,
-      message:
-        "No videos left this period. Upgrade your plan or wait for the next billing period.",
-    };
+  // Admin accounts bypass plan quotas entirely.
+  const bypassQuota = await isAdminUser(req.userId);
+  let periodId: string | null = null;
+  if (!bypassQuota) {
+    periodId = await consumeQuota(req.userId);
+    if (!periodId) {
+      return {
+        ok: false,
+        status: 402,
+        message:
+          "No videos left this period. Upgrade your plan or wait for the next billing period.",
+      };
+    }
   }
 
   const provider = getRenderProvider();
@@ -76,14 +82,16 @@ export async function createVideoJob(
       duration_s: req.durationS,
       input_paths: req.originalPaths,
       provider: provider.name,
-      quota_consumed: true,
+      quota_consumed: Boolean(periodId),
       usage_period_id: periodId,
     })
     .select("id")
     .single();
 
   if (insertError || !jobRow) {
-    await refundQuota(periodId);
+    if (periodId) {
+      await refundQuota(periodId);
+    }
     return { ok: false, status: 500, message: "Could not create the job." };
   }
   const jobId = jobRow.id as string;
@@ -271,7 +279,7 @@ async function fetchRenderOutput(outputUrl: string | undefined): Promise<Buffer>
       process.cwd(),
       "public",
       "sample",
-      "lapshot-sample.mp4"
+      "example-render.mp4"
     );
     return readFile(samplePath);
   }
