@@ -2,20 +2,29 @@
 
 :root {
   --carbon: #0d0f12;
+  --carbon-deep: #08090b;
   --surface: #1a1e24;
   --accent: #ff5c1a;
+  --accent-soft: #ff7a42;
   --text-primary: #ffffff;
   --text-secondary: #b9c0c8;
+  --line: rgba(255, 255, 255, 0.08);
+  --glass: rgba(255, 255, 255, 0.03);
 }
 
 @theme inline {
   --color-carbon: var(--carbon);
+  --color-carbon-deep: var(--carbon-deep);
   --color-surface: var(--surface);
   --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-primary: var(--text-primary);
   --color-secondary: var(--text-secondary);
+  --color-line: var(--line);
+  --color-glass: var(--glass);
   --font-display: var(--font-anton);
   --font-sans: var(--font-barlow);
+  --font-serif-accent: var(--font-serif-accent);
 }
 
 body {
@@ -29,4 +38,143 @@ h2,
 h3 {
   font-family: var(--font-anton), Impact, sans-serif;
   letter-spacing: 0.01em;
+}
+
+/* Italic serif accent word inside display headlines */
+.accent-serif {
+  font-family: var(--font-serif-accent), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--accent);
+}
+
+/* Glowing primary CTA */
+.btn-glow {
+  box-shadow:
+    0 0 24px rgba(255, 92, 26, 0.35),
+    0 4px 14px rgba(0, 0, 0, 0.4);
+  transition:
+    box-shadow 0.25s ease,
+    transform 0.15s ease,
+    filter 0.2s ease;
+}
+.btn-glow:hover {
+  box-shadow:
+    0 0 36px rgba(255, 92, 26, 0.55),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+  filter: brightness(1.08);
+}
+
+/* Glass panels */
+.panel {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.045),
+    rgba(255, 255, 255, 0.015)
+  );
+  border: 1px solid var(--line);
+}
+
+/* Faint blueprint grid for the hero */
+.hero-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(
+    ellipse 90% 70% at 50% 0%,
+    black 30%,
+    transparent 75%
+  );
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.6, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Audience marquee */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: marquee 36s linear infinite;
+}
+
+/* Slow float for hero chips */
+@keyframes chip-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+.chip-float {
+  animation: chip-float 5s ease-in-out infinite;
+}
+.chip-float-delayed {
+  animation: chip-float 5s ease-in-out 2.5s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .marquee-track,
+  .chip-float,
+  .chip-float-delayed {
+    animation: none;
+  }
+}
+
+/* Range sliders for the calculator */
+input[type="range"].slider {
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--accent) var(--fill, 50%),
+    rgba(255, 255, 255, 0.12) var(--fill, 50%)
+  );
+  outline: none;
+}
+input[type="range"].slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid #fff;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(255, 92, 26, 0.6);
+}
+input[type="range"].slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid #fff;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(255, 92, 26, 0.6);
 }

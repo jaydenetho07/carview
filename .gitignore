@@ -42,3 +42,6 @@ next-env.d.ts
 
 # asset-generation font cache
 scripts/.font-cache/
+
+# raw source renders (compressed copies live in public/sample)
+vid examples/

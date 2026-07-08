@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anton, Barlow } from "next/font/google";
+import { Anton, Barlow, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import {
   BRAND_NAME,
@@ -16,6 +16,13 @@ const anton = Anton({
 const barlow = Barlow({
   variable: "--font-barlow",
   weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+});
+
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-serif-accent",
+  weight: "400",
+  style: "italic",
   subsets: ["latin"],
 });
 
@@ -62,7 +69,7 @@ export default function RootLayout({
   return (
     <html
       lang="en-AU"
-      className={`${anton.variable} ${barlow.variable} h-full antialiased`}
+      className={`${anton.variable} ${barlow.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
