@@ -120,6 +120,9 @@ export default async function AppLayout({
             <Link href="/app" className="rounded-lg px-2 py-2 text-secondary">
               Dashboard
             </Link>
+            <Link href="/app/lead-finder" className="rounded-lg px-2 py-2 text-secondary">
+              Leads
+            </Link>
             <Link href="/app/new" className="rounded-lg px-2 py-2 text-secondary">
               New
             </Link>

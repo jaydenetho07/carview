@@ -12,6 +12,7 @@ Run in filename order (the numeric prefix is the run order):
 | 6 | `0006_storage.sql` | private `uploads` and `renders` buckets + object policies |
 | 7 | `0007_quota_functions.sql` | atomic `consume_video_quota` / `refund_video_quota` |
 | 8 | `0008_admin.sql` | `profiles.is_admin` + column-level write protection |
+| 9 | `0009_leads.sql` | `leads` pipeline table, fully user-scoped RLS |
 
 ## How to run
 

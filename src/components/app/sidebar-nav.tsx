@@ -19,6 +19,13 @@ const ICONS = {
       <rect x="13" y="13" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.7" />
     </svg>
   ),
+  leads: (
+    <svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.7" />
+      <path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="11" cy="11" r="2" fill="currentColor" />
+    </svg>
+  ),
   video: (
     <svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" aria-hidden="true">
       <rect x="3.5" y="6" width="13" height="12" rx="2" stroke="currentColor" strokeWidth="1.7" />
@@ -50,6 +57,7 @@ export function SidebarNav({ isAdmin }: { isAdmin: boolean }) {
 
   const items: NavItem[] = [
     { href: "/app", label: "Dashboard", icon: "dashboard", exact: true },
+    { href: "/app/lead-finder", label: "Lead finder", icon: "leads" },
     { href: "/app/new", label: "New video", icon: "video" },
     { href: "/app/billing", label: "Billing", icon: "billing" },
     ...(isAdmin
