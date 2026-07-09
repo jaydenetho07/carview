@@ -27,6 +27,7 @@ const CHECKLIST = [
 ];
 
 type Step = "upload" | "blur" | "settings";
+type SourceMode = "upload" | "import";
 
 interface PhotoState {
   path: string;
@@ -37,6 +38,8 @@ interface PhotoState {
 export function NewVideoWizard() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("upload");
+  const [mode, setMode] = useState<SourceMode>("upload");
+  const [listingUrl, setListingUrl] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [photos, setPhotos] = useState<PhotoState[]>([]);
   const [preset, setPreset] = useState<PresetId>("full_orbit");
@@ -73,6 +76,34 @@ export function NewVideoWizard() {
     setFiles(next);
   }
 
+  /** Runs plate detection over stored originals, then moves to the blur step. */
+  async function proceedToBlur(input: { path: string; previewUrl: string }[]) {
+    setBusy("Checking for number plates...");
+    const res = await fetch("/api/plates/detect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paths: input.map((p) => p.path) }),
+    });
+    const body = res.ok
+      ? ((await res.json()) as {
+          detectionEnabled: boolean;
+          boxes: Record<string, EditorBox[]>;
+        })
+      : { detectionEnabled: false, boxes: {} };
+
+    setDetectionEnabled(body.detectionEnabled);
+    setPhotos(
+      input.map((p) => ({
+        path: p.path,
+        previewUrl: p.previewUrl,
+        boxes: body.boxes[p.path] ?? [],
+      }))
+    );
+    // New batch of photos: force the plate-cover gate to be reconfirmed.
+    setPlatesConfirmed(false);
+    setStep("blur");
+  }
+
   async function uploadAndDetect() {
     if (files.length < MIN_PHOTOS) {
       setError(`Add at least ${MIN_PHOTOS} photos.`);
@@ -88,7 +119,7 @@ export function NewVideoWizard() {
       if (!user) throw new Error("Session expired. Sign in again.");
 
       const batchId = crypto.randomUUID();
-      const paths: string[] = [];
+      const input: { path: string; previewUrl: string }[] = [];
       for (let i = 0; i < files.length; i++) {
         setBusy(`Uploading photo ${i + 1} of ${files.length}...`);
         const ext = files[i].type === "image/png" ? "png" : files[i].type === "image/webp" ? "webp" : "jpg";
@@ -97,33 +128,47 @@ export function NewVideoWizard() {
           .from("uploads")
           .upload(path, files[i], { contentType: files[i].type });
         if (upError) throw new Error(`Upload failed: ${upError.message}`);
-        paths.push(path);
+        input.push({ path, previewUrl: previews[i] });
       }
-
-      setBusy("Checking for number plates...");
-      const res = await fetch("/api/plates/detect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paths }),
-      });
-      const body = res.ok
-        ? ((await res.json()) as {
-            detectionEnabled: boolean;
-            boxes: Record<string, EditorBox[]>;
-          })
-        : { detectionEnabled: false, boxes: {} };
-
-      setDetectionEnabled(body.detectionEnabled);
-      setPhotos(
-        paths.map((path, i) => ({
-          path,
-          previewUrl: previews[i],
-          boxes: body.boxes[path] ?? [],
-        }))
-      );
-      setStep("blur");
+      await proceedToBlur(input);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function importFromListing() {
+    const url = listingUrl.trim();
+    if (!url) {
+      setError("Paste a car listing URL.");
+      return;
+    }
+    setError(null);
+    setBusy("Reading the listing...");
+    try {
+      const res = await fetch("/api/listings/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const body = (await res.json()) as {
+        photos?: { path: string; previewUrl: string }[];
+        error?: string;
+      };
+      if (!res.ok || !body.photos) {
+        throw new Error(body.error ?? "Could not import that listing.");
+      }
+      if (body.photos.length < MIN_PHOTOS) {
+        setError(
+          `Only ${body.photos.length} photo${body.photos.length === 1 ? "" : "s"} found on that page. Try the direct dealer listing, or upload photos.`
+        );
+        setBusy(null);
+        return;
+      }
+      await proceedToBlur(body.photos.slice(0, MAX_PHOTOS));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not import that listing.");
     } finally {
       setBusy(null);
     }
@@ -185,6 +230,66 @@ export function NewVideoWizard() {
       {step === "upload" && (
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
           <div>
+            <div className="mb-5 flex gap-2 text-sm font-bold">
+              <button
+                type="button"
+                onClick={() => setMode("upload")}
+                className={`rounded-full px-4 py-2 transition ${
+                  mode === "upload"
+                    ? "bg-accent text-white"
+                    : "bg-white/5 text-secondary hover:text-primary"
+                }`}
+              >
+                Upload photos
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("import")}
+                className={`rounded-full px-4 py-2 transition ${
+                  mode === "import"
+                    ? "bg-accent text-white"
+                    : "bg-white/5 text-secondary hover:text-primary"
+                }`}
+              >
+                Import from a listing
+              </button>
+            </div>
+
+            {mode === "import" && (
+              <div className="rounded-xl border-2 border-dashed border-white/15 p-6">
+                <p className="text-lg font-semibold text-primary">
+                  Paste a car listing URL
+                </p>
+                <p className="mt-1 text-sm text-secondary">
+                  A dealer stock page, carsales or Gumtree listing. We pull the
+                  photos of the car straight in, ready for the plate check.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <input
+                    type="url"
+                    value={listingUrl}
+                    onChange={(e) => setListingUrl(e.target.value)}
+                    placeholder="https://www.carsales.com.au/cars/details/..."
+                    className="min-w-0 flex-1 rounded-lg border border-white/10 bg-carbon px-4 py-2.5 text-primary outline-none placeholder:text-secondary/50 focus:border-accent"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy !== null || listingUrl.trim().length === 0}
+                    onClick={importFromListing}
+                    className="rounded-lg bg-accent px-5 py-2.5 font-bold text-white transition hover:brightness-110 disabled:opacity-50"
+                  >
+                    {busy ?? "Import photos"}
+                  </button>
+                </div>
+                <p className="mt-3 text-xs text-secondary/70">
+                  You review every photo and its plate blur before anything
+                  renders.
+                </p>
+              </div>
+            )}
+
+            {mode === "upload" && (
+            <>
             <label className="block cursor-pointer rounded-xl border-2 border-dashed border-white/15 p-10 text-center transition hover:border-accent/60">
               <input
                 type="file"
@@ -238,6 +343,8 @@ export function NewVideoWizard() {
                 {busy ?? "Continue"}
               </button>
             </div>
+            </>
+            )}
           </div>
 
           <aside className="h-fit rounded-xl bg-surface p-5">
