@@ -261,15 +261,16 @@ export function NewVideoWizard() {
                   Paste a car listing URL
                 </p>
                 <p className="mt-1 text-sm text-secondary">
-                  A dealer stock page, carsales or Gumtree listing. We pull the
-                  photos of the car straight in, ready for the plate check.
+                  Works best with a dealer&apos;s own listing page. Big
+                  marketplaces like carsales and Gumtree block automatic import,
+                  so upload those photos instead.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <input
                     type="url"
                     value={listingUrl}
                     onChange={(e) => setListingUrl(e.target.value)}
-                    placeholder="https://www.carsales.com.au/cars/details/..."
+                    placeholder="https://yourdealership.com.au/stock/..."
                     className="min-w-0 flex-1 rounded-lg border border-white/10 bg-carbon px-4 py-2.5 text-primary outline-none placeholder:text-secondary/50 focus:border-accent"
                   />
                   <button

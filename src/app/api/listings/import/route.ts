@@ -53,11 +53,16 @@ export async function POST(request: Request) {
     const result = await provider.importListing(url);
     candidates = result.photoUrls.filter(isPublicHttpUrl);
   } catch (err) {
-    console.error("[listings] import failed:", err instanceof Error ? err.message : err);
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[listings] import failed:", message);
+    // Big marketplaces (carsales, Gumtree) block bots at the edge, usually
+    // with a 401/403. Say so plainly rather than a generic read error.
+    const blocked = /\b(401|403|429)\b/.test(message);
     return NextResponse.json(
       {
-        error:
-          "Could not read that listing. Try the direct dealer page, or upload the photos.",
+        error: blocked
+          ? "This site blocks automatic import (carsales and Gumtree do). Use the dealer's own listing page, or upload the photos."
+          : "Could not read that listing. Try the dealer's own page, or upload the photos.",
       },
       { status: 502 }
     );
